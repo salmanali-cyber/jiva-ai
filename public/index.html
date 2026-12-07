@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jiva AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #0b0f19;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 14px 18px;
+      background: #111827;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .pro-badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(234, 179, 8, 0.15);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      color: #fde047;
+      cursor: pointer;
+    }
+    .speed-pills {
+      display: flex;
+      background: #0b0f19;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      gap: 4px;
+    }
+    .pill {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    main {
+      flex: 1;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 14px 140px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      padding: 13px 16px;
+      border-radius: 16px;
+      line-height: 1.6;
+      max-width: 85%;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 0.96rem;
+    }
+    .user {
+      align-self: flex-end;
+      background: #1e293b;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .ai {
+      align-self: flex-start;
+      background: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .msg img {
+      margin-top: 10px;
+      max-width: 100%;
+      border-radius: 12px;
+      display: block;
+    }
+    .bottom-area {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px 18px;
+      background: linear-gradient(to top, #0b0f19 80%, transparent);
+    }
+    .composer-box {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .status-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tag button {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .composer {
+      background: #161e31;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 24px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .icon-btn {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .icon-btn.active {
+      background: #9333ea;
+      border-color: #c084fc;
+      color: white;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+      background: transparent;
+      border: none;
+      color: #f8fafc;
+      font-size: 0.96rem;
+      outline: none;
+      padding: 0 4px;
+    }
+    .send-btn {
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <div class="brand">Jiva AI</div>
+      <button type="button" class="pro-badge" id="proBtn" title="Premium status">⭐ Free</button>
+    </div>
+    <div class="speed-pills">
+      <button type="button" class="pill active" id="btnFast">⚡ Fast</button>
+      <button type="button" class="pill" id="btnSmart">🧠 Smart</button>
+    </div>
+  </header>
+
+  <main id="chat">
+    <div class="msg ai">Assalam-o-Alaikum! Main Jiva AI hoon. Sawal likhein, ya neeche "🎨 Tasveer", "🎬 Video", ya "📎 Photo" ka button istemal karein.</div>
+  </main>
+
+  <div class="bottom-area">
+    <div class="composer-box">
+      <div class="status-bar" id="statusBar"></div>
+
+      <form class="composer" id="form">
+        <button type="button" class="icon-btn" id="imgModeBtn">🎨 Tasveer</button>
+        <button type="button" class="icon-btn" id="vidModeBtn">🎬 Video</button>
+        <button type="button" class="icon-btn" id="uploadBtn">📎 Photo</button>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <input id="prompt" type="text" placeholder="Apna sawal likhein..." autocomplete="off" />
+        <button class="send-btn" id="sendBtn" type="submit">Bhejein</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const promptInput = document.getElementById("prompt");
+    const btnFast = document.getElementById("btnFast");
+    const btnSmart = document.getElementById("btnSmart");
+    const imgModeBtn = document.getElementById("imgModeBtn");
+    const vidModeBtn = document.getElementById("vidModeBtn");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const proBtn = document.getElementById("proBtn");
+    const fileInput = document.getElementById("fileInput");
+    const statusBar = document.getElementById("statusBar");
+    const chatEl = document.getElementById("chat");
+    const sendBtn = document.getElementById("sendBtn");
+
+    let speed = "auto";
+    let mode = "chat"; // "chat" | "image" | "video"
+    let isPremiumUser = false;
+    let uploadedBase64 = null;
+    let uploadedMime = "image/jpeg";
+
+    proBtn.onclick = () => {
+      alert("Premium system ka base code tayar hai. Jab aap payment/plan lagayenge to yahan se Premium status connect ho jayega.");
+    };
+
+    btnFast.onclick = () => {
+      speed = "auto";
+      btnFast.classList.add("active");
+      btnSmart.classList.remove("active");
+    };
+
+    btnSmart.onclick = () => {
+      speed = "deep";
+      btnSmart.classList.add("active");
+      btnFast.classList.remove("active");
+    };
+
+    function updateUI() {
+      statusBar.innerHTML = "";
+      imgModeBtn.classList.remove("active");
+      vidModeBtn.classList.remove("active");
+
+      if (mode === "image") {
+        imgModeBtn.classList.add("active");
+        promptInput.placeholder = "Kaisi tasveer banani hai? Likhein...";
+        statusBar.innerHTML += `<span class="tag">🎨 Tasveer Mode On <button type="button" onclick="resetMode()">×</button></span>`;
+      } else if (mode === "video") {
+        vidModeBtn.classList.add("active");
+        promptInput.placeholder = "Kaisi video banani hai? Scene likhein...";
+        statusBar.innerHTML += `<span class="tag">🎬 Video Mode On <button type="button" onclick="resetMode()">×</button></span>`;
+      } else {
+        promptInput.placeholder = "Apna sawal likhein...";
+      }
+
+      if (uploadedBase64) {
+        statusBar.innerHTML += `<span class="tag">📎 Photo Select Ho Gayi <button type="button" onclick="removePhoto()">×</button></span>`;
+      }
+    }
+
+    window.resetMode = () => { mode = "chat"; updateUI(); };
+    window.removePhoto = () => { uploadedBase64 = null; fileInput.value = ""; updateUI(); };
+
+    imgModeBtn.onclick = () => {
+      mode = mode === "image" ? "chat" : "image";
+      updateUI();
+    };
+
+    vidModeBtn.onclick = () => {
+      mode = mode === "video" ? "chat" : "video";
+      updateUI();
+    };
+
+    uploadBtn.onclick = () => fileInput.click();
+
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadedMime = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedBase64 = reader.result.split(",")[1];
+        updateUI();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function addBubble(role, text, imgSrc = null) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (text) div.textContent = text;
+      if (imgSrc) {
+        const img = document.createElement("img");
+        img.src = imgSrc;
+        div.appendChild(img);
+      }
+      chatEl.appendChild(div);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      return div;
+    }
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const message = promptInput.value.trim();
+      if (!message && !uploadedBase64) return;
+
+      const previewSrc = uploadedBase64 ? `data:${uploadedMime};base64,${uploadedBase64}` : null;
+      addBubble("user", message || "(Photo)", previewSrc);
+
+      const payload = {
+        message,
+        mode,
+        speed,
+        isPremiumUser,
+        imageBase64: uploadedBase64,
+        mimeType: uploadedMime
+      };
+
+      promptInput.value = "";
+      removePhoto();
+      sendBtn.disabled = true;
+
+      let loadingText = "Jawab likha ja raha hai...";
+      if (mode === "image") loadingText = "Tasveer ban rahi hai...";
+      if (mode === "video") loadingText = "Video request bheji ja rahi hai...";
+      const loading = addBubble("ai", loadingText);
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        loading.remove();
+
+        if (!res.ok || data.error) {
+          addBubble("ai", `Masla aaya: ${data.error || "Dobara koshish karein."}`);
+        } else if (data.type === "image" && data.imageBase64) {
+          addBubble("ai", "Yeh rahi aap ki tasveer:", `data:image/png;base64,${data.imageBase64}`);
+        } else {
+          addBubble("ai", data.reply);
+        }
+      } catch (err) {
+        loading.remove();
+        addBubble("ai", `Internet/Server error: ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
