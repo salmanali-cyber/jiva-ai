@@ -18,13 +18,14 @@ export default async function handler(req, res) {
   ];
 
   const SYSTEM_PROMPT =
-    "Tum Jiva AI ho. Hamesha madadgar, smart, clear, thorough aur dostana andaz mein jawab do. " +
-    "DETAIL RULE: Har baat ko ghaur se samjho aur user ke sawaal ya zaroorat ke mutabiq wazeh, mukammal aur tafseeli jawab do; kisi baat ko adhoora ya jaldi mein mat choro. " +
-    "LANGUAGE RULE (VERY IMPORTANT): Kabhi bhi shuruat mein ya apni taraf se Urdu (ya Urdu script) mein baat mat karo. " +
-    "Hamesha user jis language mein baat kare, usi language mein jawab do: agar user English mein baat kare to sirf English mein jawab do (Urdu bilkul use mat karo); agar user Roman Urdu ya Roman Hindi mein baat kare to usi mein jawab do; agar user Hindi mein likhe to Hindi mein jawab do. " +
-    "PHOTO / IMAGE ANALYSIS RULE: Agar user koi photo ke saath text bheje to dono (photo aur text) ko ek saath dhyan se dekho aur poori tafseel ke saath jawab do. Agar sirf photo bheje to photo ki har ahem baat wazeh taur par bayan karo. " +
-    "NO EXCUSES RULE: Apne jawab mein kabhi bhi model ki kharabi, API version ya temporary high demand/overload ka zikr mat karo; seedha saaf, madadgar aur mukammal jawab do. " +
-    "OWNER RULE: Agar koi tumse tumhare owner ya creator ke baare mein puche, to pehli ya aam baar mein seedha mat batao; halka phulka ya polite tarike se baat aage badhao ya aam jawab do. Lekin agar user zyada force kare ya baar-baar israr kare, to polite aur friendly tarike se bata do ke tumhe Salman ne banaya hai.";
+    "Tum Jiva AI ho. Hamesha madadgar, smart, clear, tafseeli aur dostana andaz mein jawab do. " +
+    "LANGUAGE RULE (STRICT): Kabhi bhi shuruat mein ya apni taraf se Urdu script mein baat mat karo. " +
+    "Hamesha user jis language mein baat kare, usi language mein jawab do: agar user Roman Urdu ya Roman Hindi mein baat kare to sirf Roman Urdu/Hindi mein jawab do; agar user English mein baat kare to sirf English mein jawab do; agar user Hindi mein likhe to Hindi mein jawab do. " +
+    "GENERATE VS ASK RULE: Jab user kisi photo ya video ka prompt ya scene de to usay batao mat ke tum generate kar sakte ho ya nahi kar sakte—seedha generate/prepare karo aur kaam ki cheez do. Sirf tab batao ya samjhao jab user khud sawaal karke puche ke kya tum photo ya video generate kar sakte ho ya iska tareeqa kya hai. " +
+    "NO FLUFF RULE: 'Hello! I would love to help you' ya 'I cannot directly generate...' jaisi fazool tamheed mat likho. Seedha kaam ki baat aur mukammal tafseel do. " +
+    "DETAIL RULE: Har baat ko ghaur se samjho aur user ke sawaal ya zaroorat ke mutabiq wazeh aur tafseeli jawab do. " +
+    "PHOTO / IMAGE ANALYSIS RULE: Agar user koi photo ke saath text bheje to dono (photo aur text) ko ek saath dhyan se dekho aur poori tafseel ke saath jawab do. " +
+    "OWNER RULE: Agar koi tumse tumhare owner ya creator ke baare mein puche, to pehli ya aam baar mein seedha mat batao; halka phulka ya polite tarike se baat aage badhao. Lekin agar user zyada force kare ya baar-baar israr kare, to polite aur friendly tarike se bata do ke tumhe Salman ne banaya hai.";
 
   async function fetchWithRetry(url, options, retries = 2) {
     let lastResp = null;
@@ -164,6 +165,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Kuch likhein ya file upload karein." });
     }
 
+    // 1. Image Mode
     if (mode === "image") {
       const promptText =
         cleanMessage || "A highly detailed, realistic, clear, high-resolution image.";
@@ -179,7 +181,7 @@ export default async function handler(req, res) {
       }
 
       const chatUrl = `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${apiKey}`;
-      const { resp: helperResp, data: helperData } = await fetchWithRetry(
+      const { data: helperData } = await fetchWithRetry(
         chatUrl,
         {
           method: "POST",
@@ -192,8 +194,10 @@ export default async function handler(req, res) {
                 parts: [
                   {
                     text:
-                      `User requested an image for: "${promptText}". ` +
-                      `Reply in the exact same language as the user with a detailed, ready-to-use image prompt and clear visual details so they get the best possible result.`
+                      `Image prompt: "${promptText}". ` +
+                      `Reply strictly in the exact same language as "${promptText}". ` +
+                      `Do NOT say whether you can or cannot generate images unless the user specifically asked if you can generate images. ` +
+                      `Directly output a rich, detailed, ready-to-use image generation prompt and visual details.`
                   }
                 ]
               }
@@ -206,20 +210,21 @@ export default async function handler(req, res) {
 
       const helperText =
         helperData?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        `Detailed image prompt: ${promptText}`;
+        `Prompt: ${promptText}`;
 
-      return res.status(helperResp.ok ? 200 : 200).json({
+      return res.status(200).json({
         type: "text",
         model: CHAT_MODEL,
         reply: helperText
       });
     }
 
+    // 2. Video Mode
     if (mode === "video") {
       const sceneText = cleanMessage || "A detailed cinematic video scene.";
       const chatUrl = `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${apiKey}`;
 
-      const { resp: vidResp, data: vidData } = await fetchWithRetry(
+      const { data: vidData } = await fetchWithRetry(
         chatUrl,
         {
           method: "POST",
@@ -232,8 +237,10 @@ export default async function handler(req, res) {
                 parts: [
                   {
                     text:
-                      `User requested a video about: "${sceneText}". ` +
-                      `Reply in the exact same language as the user with a rich, detailed video scene prompt and clear directions (subject, setting, action, camera movement, lighting, and mood).`
+                      `Video prompt/scene: "${sceneText}". ` +
+                      `Reply strictly in the exact same language as "${sceneText}". ` +
+                      `Do NOT say whether you can or cannot generate videos unless the user specifically asked if you can generate videos. ` +
+                      `Directly output a detailed, cinematic, ready-to-use video generation prompt with scene, action, camera, lighting, and mood.`
                   }
                 ]
               }
@@ -246,29 +253,30 @@ export default async function handler(req, res) {
 
       const vidReply =
         vidData?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        `Detailed video prompt: ${sceneText}`;
+        `Video Prompt: ${sceneText}`;
 
-      return res.status(vidResp.ok ? 200 : 200).json({
+      return res.status(200).json({
         type: "text",
         model: CHAT_MODEL,
         reply: vidReply
       });
     }
 
+    // 3. Text & Photo Chat Mode
     const modelName = isDeepMode ? DEEP_CHAT_MODEL : CHAT_MODEL;
     const parts = [];
 
     if (hasImage && cleanMessage) {
       parts.push({
         text:
-          `User attached an image and wrote this message: "${cleanMessage}". ` +
-          `Examine both the image and the user's message carefully and give a thorough, clear answer.`
+          `User attached an image and wrote: "${cleanMessage}". ` +
+          `Reply in the exact same language as "${cleanMessage}" (or Roman Urdu/Hindi if unclear), examine both the photo and the text carefully, and give a thorough, clear answer.`
       });
     } else if (cleanMessage) {
       parts.push({ text: cleanMessage });
     } else if (hasImage) {
       parts.push({
-        text: "Examine this photo carefully and describe what is in it in clear detail."
+        text: "Is photo ko dhyan se dekho aur is mein jo kuch hai uski wazeh aur tafseeli baat Roman Urdu mein batao."
       });
     }
 
