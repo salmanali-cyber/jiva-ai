@@ -9,21 +9,28 @@ export default async function handler(req, res) {
   }
 
   // =========================================================
-  // پریمیم اور پرامپٹ سیٹنگز (بعد میں آسانی سے یہاں بدلیں)
+  // پریمیم، زبان اور پرامپٹ سیٹنگز (بعد میں آسانی سے یہاں بدلیں)
   // =========================================================
   const PREMIUM_ENABLED = false; // کل کو پریمیم فیچر/رول آن کرنا ہو تو true کر دیں
+  const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+  const DEEP_MODEL = "gemini-3.5-flash-lite";
   const SYSTEM_PROMPT =
-    "Tum Jiva AI ho. Hamesha madadgar, smart aur dostana andaz mein jawab do.";
+    "Tum Jiva AI ho. Hamesha madadgar, smart, clear aur dostana andaz mein jawab do. " +
+    "LANGUAGE RULE (VERY IMPORTANT): Kabhi bhi shuruat mein ya apni taraf se Urdu (ya Urdu script) mein baat mat karo. " +
+    "Hamesha user jis language mein baat kare, usi language mein jawab do: agar user English mein baat kare to sirf English mein jawab do (Urdu bilkul use mat karo); agar user Roman Urdu ya Roman Hindi mein baat kare to usi mein jawab do; agar user Hindi mein likhe to Hindi mein jawab do.";
 
   try {
     const {
       message = "",
       mode = "chat",        // "chat" | "image" | "video"
-      speed = "auto",       // "auto" | "deep"
+      speed = "auto",       // "auto" | "fast" | "deep"
       imageBase64 = null,
       mimeType = "image/jpeg",
       isPremiumUser = false // بعد میں پریمیم یوزر چیک کے لیے تیار فیلڈ
     } = req.body || {};
+
+    const normalizedSpeed = String(speed || "auto").toLowerCase();
+    const isDeepMode = normalizedSpeed === "deep";
 
     if (PREMIUM_ENABLED && mode === "video" && !isPremiumUser) {
       return res.status(403).json({
@@ -92,7 +99,7 @@ export default async function handler(req, res) {
     }
 
     // 3. Text / Photo Chat Mode
-    const modelName = speed === "deep" ? "gemini-2.5-pro" : "gemini-2.5-flash";
+    const modelName = isDeepMode ? DEEP_MODEL : DEFAULT_MODEL;
     const parts = [];
 
     if (message.trim()) {
@@ -113,7 +120,10 @@ export default async function handler(req, res) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: "user", parts }]
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          temperature: isDeepMode ? 0.5 : 0.7
+        }
       })
     });
 
@@ -127,7 +137,12 @@ export default async function handler(req, res) {
     const replyText =
       chatData?.candidates?.[0]?.content?.parts?.[0]?.text || "Koi jawab nahi mila.";
 
-    return res.status(200).json({ type: "text", reply: replyText });
+    return res.status(200).json({
+      type: "text",
+      model: modelName,
+      speed: isDeepMode ? "deep" : "fast",
+      reply: replyText
+    });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Server error" });
   }
