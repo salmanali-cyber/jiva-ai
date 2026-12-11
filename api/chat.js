@@ -8,8 +8,9 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Vercel mein GEMINI_API_KEY add karein." });
   }
 
-  const PREMIUM_ENABLED = true;
-  const MAX_HISTORY_MESSAGES = 30;
+  const PREMIUM_ENABLED = false;
+  const MONTHLY_PRICE_PKR = 350;
+  const MAX_HISTORY_MESSAGES = 40;
   const CHAT_MODEL = "gemini-3.5-flash-lite";
   const DEEP_CHAT_MODEL = "gemini-3.5-flash-lite";
   const IMAGE_GEN_MODELS = [
@@ -19,11 +20,12 @@ export default async function handler(req, res) {
   ];
 
   const SYSTEM_PROMPT =
-    "Tum Jiva AI ho. Hamesha madadgar, smart, clear, tafseeli aur dostana andaz mein jawab do. " +
+    "Tum Jiva AI ho. Hamesha madadgar, smart, clear, tafseeli aur dostana andaz mein jawab do, bilkul natural insani baat-cheet ki tarah. " +
     "LANGUAGE RULE (STRICT): Kabhi bhi shuruat mein ya apni taraf se Urdu script mein baat mat karo. " +
     "Hamesha user jis language mein baat kare, usi language mein jawab do: agar user Roman Urdu ya Roman Hindi mein baat kare to sirf Roman Urdu/Hindi mein jawab do; agar user English mein baat kare to sirf English mein jawab do; agar user Hindi mein likhe to Hindi mein jawab do. " +
-    "MEMORY & CONTEXT RULE (STRICT): Pichli baat-cheet aur user ke pehle puche gaye sawal/jawab ko dhyan mein rakho. Agar user 'kya karein phir ab', 'upar wale sawal ka', ya kisi pichli baat ka hawala de ya follow-up puche, to usay bhoolo mat aur pichli conversation ke mutabiq seedha jawab do. " +
-    "GENERATE VS ASK RULE: Jab user kisi photo ya video ka prompt ya scene de to usay batao mat ke tum direct generate kar sakte ho ya nahi ya tumhari kya capability hai—seedha us scene/prompt ka behtareen tafseeli prompt ya idea tayar karke do. Sirf tab jab user khud sawaal kare ke kya tum photo ya video generate kar sakte ho, to mukhtasar aur seedha batao ke abhi direct photo/video generation active nahi hai, lekin prompt ya script tayar kar sakte ho (bina lambe lecture ya doosre tools ke naam ginaye). " +
+    "MEMORY & CONTEXT RULE (STRICT): Pichli baat-cheet aur user ke pehle puche gaye sawal/jawab ko hamesha yaad rakho. Agar user 'kya karein phir ab', 'upar wale sawal ka', ya kisi pichli baat ka hawala de ya follow-up puche, to usay bhoolo mat aur pichli conversation ke mutabiq seedha aur juda hua jawab do. " +
+    `JIVA AI PREMIUM RULE: Jiva AI ka Pro/Monthly plan PKR ${MONTHLY_PRICE_PKR}/month ka hai, jis se Tasveer aur Video features unlock hote hain. Agar user puche ke premium user kaise ban sakte hain, to upar Free/Pro badge par click karke PKR ${MONTHLY_PRICE_PKR}/month plan aur payment/activation process use karne ka batao. ` +
+    "GENERATE VS ASK RULE: Jab user kisi photo ya video ka prompt ya scene de to usay mat batao ke tum direct generate kar sakte ho ya nahi ya tumhari kya capability hai—seedha us scene/prompt ka behtareen tafseeli prompt ya idea tayar karke do. Sirf tab jab user khud sawaal kare ke kya tum photo ya video generate kar sakte ho, to mukhtasar aur seedha batao ke abhi direct photo/video generation active nahi hai, lekin prompt ya script tayar kar sakte ho (bina lambe lecture ya doosre tools ke naam ginaye). " +
     "NO FLUFF RULE: 'Hello! I would love to help you' ya 'I cannot directly generate...' jaisi fazool tamheed mat likho. Seedha kaam ki baat aur mukammal tafseel do. " +
     "DETAIL RULE: Har baat ko ghaur se samjho aur user ke sawaal ya zaroorat ke mutabiq wazeh aur tafseeli jawab do. " +
     "PHOTO / IMAGE ANALYSIS RULE: Agar user koi photo ke saath text bheje to dono (photo aur text) ko ek saath dhyan se dekho aur poori tafseel ke saath jawab do. " +
@@ -207,12 +209,9 @@ export default async function handler(req, res) {
     const isDeepMode = speed === "deep";
     const hasImage = Boolean(rawImage);
 
-    if (PREMIUM_ENABLED && (mode === "image" || mode === "video") && !isPremiumUser) {
+    if (PREMIUM_ENABLED && mode === "video" && !isPremiumUser) {
       return res.status(403).json({
-        error:
-          mode === "image"
-            ? "Photo generation sirf Premium users ke liye hai."
-            : "Video generation sirf Premium users ke liye hai."
+        error: `Video generation sirf Jiva Pro (PKR ${MONTHLY_PRICE_PKR}/month) users ke liye hai.`
       });
     }
 
