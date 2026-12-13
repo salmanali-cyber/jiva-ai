@@ -1,12 +1,791 @@
-Jiva AI
-⭐ Free
-⚡ Fast
-🧠 Smart
-Hello! I'm Jiva AI. Type your question, or tap "🎤 Speak" and just talk. You can also use the "🎨 Image" and "📎 Photo" buttons.
-🎤 Speak
-🔊 Voice: Off
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jiva AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #0b0f19;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 14px 18px;
+      background: #111827;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .pro-badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(234, 179, 8, 0.15);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      color: #fde047;
+      cursor: pointer;
+    }
+    .speed-pills {
+      display: flex;
+      background: #0b0f19;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      gap: 4px;
+    }
+    .pill {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    main {
+      flex: 1;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 14px 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      padding: 13px 16px;
+      border-radius: 16px;
+      line-height: 1.6;
+      max-width: 85%;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 0.96rem;
+    }
+    .user {
+      align-self: flex-end;
+      background: #1e293b;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .ai {
+      align-self: flex-start;
+      background: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .msg img, .msg video {
+      margin-top: 10px;
+      max-width: 100%;
+      border-radius: 12px;
+      display: block;
+    }
+    .dl-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #7dd3fc;
+      text-decoration: none;
+    }
+    .bottom-area {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px 18px;
+      background: linear-gradient(to top, #0b0f19 80%, transparent);
+    }
+    .composer-box {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .status-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tag button {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .composer {
+      background: #161e31;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 24px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .icon-btn {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .icon-btn.active {
+      background: #9333ea;
+      border-color: #c084fc;
+      color: white;
+    }
+    .icon-btn.listening {
+      background: #dc2626;
+      border-color: #f87171;
+      color: white;
+    }
+    select.icon-btn { appearance: none; padding-right: 10px; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+      background: transparent;
+      border: none;
+      color: #f8fafc;
+      font-size: 0.96rem;
+      outline: none;
+      padding: 0 4px;
+    }
+    .send-btn {
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.5; }
 
-🎨 Image
-🎬 Video
-📎 Photo
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal[hidden] { display: none; }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-card h3 { color: #fde047; }
+    .modal-card p { font-size: 0.9rem; line-height: 1.55; color: #cbd5e1; }
+    .modal-row { display: flex; gap: 8px; }
+    .modal-row button { flex: 1; }
+    #codeInput {
+      flex: none;
+      width: 100%;
+      background: #0b0f19;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      letter-spacing: 0.3px;
+    }
+    .ghost-btn {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 999px;
+      padding: 8px 16px;
+      cursor: pointer;
+    }
+    #modalMsg { min-height: 1.2em; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <div class="brand">Jiva AI</div>
+      <button type="button" class="pro-badge" id="proBtn" title="Premium status">⭐ Free</button>
+    </div>
+    <div class="speed-pills">
+      <button type="button" class="pill active" id="btnFast">⚡ Fast</button>
+      <button type="button" class="pill" id="btnSmart">🧠 Smart</button>
+    </div>
+  </header>
 
+  <main id="chat">
+    <div class="msg ai">Hello! I'm Jiva AI. Type your question, or tap "🎤 Speak" and just talk. You can also use the "🎨 Image" and "📎 Photo" buttons.</div>
+  </main>
+
+  <div class="bottom-area">
+    <div class="composer-box">
+      <div class="status-bar" id="statusBar"></div>
+
+      <form class="composer" id="form">
+        <button type="button" class="icon-btn" id="micBtn">🎤 Speak</button>
+        <button type="button" class="icon-btn" id="speakBtn">🔊 Voice: Off</button>
+        <select class="icon-btn" id="langSel" title="Speaking language">
+          <option value="en-US">English</option>
+          <option value="hi-IN">हिंदी</option>
+          <option value="ur-PK">اردو</option>
+        </select>
+        <button type="button" class="icon-btn" id="imgModeBtn">🎨 Image</button>
+        <button type="button" class="icon-btn" id="vidModeBtn">🎬 Video</button>
+        <button type="button" class="icon-btn" id="uploadBtn">📎 Photo</button>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <input id="prompt" type="text" placeholder="Type your question..." autocomplete="off" />
+        <button class="send-btn" id="sendBtn" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="premiumModal" hidden>
+    <div class="modal-card">
+      <h3>⭐ Jiva Pro</h3>
+      <p id="modalPlan"></p>
+      <p id="modalPay"></p>
+      <button type="button" class="send-btn" id="waBtn">Request a code on WhatsApp</button>
+      <input type="text" id="codeInput" placeholder="Enter your code here" autocomplete="off" />
+      <div class="modal-row">
+        <button type="button" class="send-btn" id="activateBtn">Activate code</button>
+        <button type="button" class="ghost-btn" id="closeModalBtn">Close</button>
+      </div>
+      <p id="modalMsg"></p>
+    </div>
+  </div>
+
+  <script>
+    // ====== Yahan apni settings badlein ======
+    const API = "/api/chat";
+    const PRICE_PKR = 400;
+    const IMAGES_PER_CODE = 40;
+    const PAYMENT_INFO = "Easypaisa / JazzCash: 03XX-XXXXXXX (Name: ______)"; // <-- apna number likhein
+    const WHATSAPP_NUMBER = "923XXXXXXXXX";                                   // <-- apna number (92 se shuru, bina +)
+    const VIDEO_AVAILABLE = false; // video chalu karne ke liye chat.js mein VIDEO_ENABLED=true ke saath ise bhi true karein
+    // =========================================
+
+    const form = document.getElementById("form");
+    const promptInput = document.getElementById("prompt");
+    const btnFast = document.getElementById("btnFast");
+    const btnSmart = document.getElementById("btnSmart");
+    const imgModeBtn = document.getElementById("imgModeBtn");
+    const vidModeBtn = document.getElementById("vidModeBtn");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const proBtn = document.getElementById("proBtn");
+    const fileInput = document.getElementById("fileInput");
+    const statusBar = document.getElementById("statusBar");
+    const chatEl = document.getElementById("chat");
+    const sendBtn = document.getElementById("sendBtn");
+    const micBtn = document.getElementById("micBtn");
+    const speakBtn = document.getElementById("speakBtn");
+    const langSel = document.getElementById("langSel");
+    const modal = document.getElementById("premiumModal");
+    const modalPlan = document.getElementById("modalPlan");
+    const modalPay = document.getElementById("modalPay");
+    const modalMsg = document.getElementById("modalMsg");
+    const codeInput = document.getElementById("codeInput");
+    const activateBtn = document.getElementById("activateBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const waBtn = document.getElementById("waBtn");
+
+    let speed = "auto";
+    let mode = "chat"; // "chat" | "image" | "video"
+    let uploadedBase64 = null;
+    let uploadedMime = "image/jpeg";
+    let sending = false;
+
+    // Chat ki yaaddasht (server ko bheji jati hai)
+    const history = [];
+    function pushHistory(role, text) {
+      if (!text) return;
+      history.push({ role, text });
+      if (history.length > 40) history.splice(0, history.length - 40);
+    }
+
+    // localStorage ke liye safe helpers
+    function safeGet(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+    function safeRemove(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
+
+    // ====== Premium ======
+    let premiumCode = safeGet("jiva_code") || "";
+    let premiumActive = false;
+    let imagesLeft = null;
+
+    function fmtDate(s) {
+      s = String(s || "");
+      return s.length === 8 ? `${s.slice(6, 8)}-${s.slice(4, 6)}-${s.slice(0, 4)}` : s;
+    }
+
+    function refreshBadge() {
+      if (premiumActive) {
+        proBtn.textContent = imagesLeft !== null ? `⭐ Pro · ${imagesLeft} left` : "⭐ Pro";
+      } else {
+        proBtn.textContent = "⭐ Free";
+      }
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      return { res, data };
+    }
+
+    async function checkPremium(code) {
+      try {
+        const { res, data } = await apiPost({ mode: "premium_status", premiumCode: code });
+        if (res.ok && data.active) {
+          premiumActive = true;
+          imagesLeft = typeof data.imagesLeft === "number" ? data.imagesLeft : null;
+          refreshBadge();
+          return { ok: true, data };
+        }
+        premiumActive = false;
+        refreshBadge();
+        return { ok: false, error: data.error || "That code isn't valid." };
+      } catch (err) {
+        return { ok: false, error: "Couldn't reach the server." };
+      }
+    }
+
+    function openModal() {
+      modalPlan.textContent = `Pro plan: PKR ${PRICE_PKR} / month, ${IMAGES_PER_CODE} images. (Video is coming soon.)`;
+      modalPay.textContent = `Send payment to: ${PAYMENT_INFO}. Then WhatsApp us a screenshot of the payment and we will send you your code.`;
+      modalMsg.textContent = premiumActive ? "Your Pro plan is active." : "";
+      codeInput.value = "";
+      modal.hidden = false;
+    }
+    function closeModal() { modal.hidden = true; }
+
+    proBtn.onclick = openModal;
+    closeModalBtn.onclick = closeModal;
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    waBtn.onclick = () => {
+      const text = encodeURIComponent(`Hello, I would like a Jiva AI Pro code (PKR ${PRICE_PKR}).`);
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, "_blank");
+    };
+
+    activateBtn.onclick = async () => {
+      const code = codeInput.value.trim().toUpperCase();
+      if (!code) { modalMsg.textContent = "Please enter your code first."; return; }
+      modalMsg.textContent = "Checking...";
+      const result = await checkPremium(code);
+      if (result.ok) {
+        premiumCode = code;
+        safeSet("jiva_code", code);
+        modalMsg.textContent = `Pro is active! Valid until: ${fmtDate(result.data.expiry)}`;
+        setTimeout(closeModal, 1400);
+      } else {
+        modalMsg.textContent = result.error;
+      }
+    };
+
+    if (premiumCode) {
+      checkPremium(premiumCode).then((r) => {
+        if (!r.ok) { premiumCode = ""; safeRemove("jiva_code"); }
+      });
+    }
+
+    // ====== Speed ======
+    btnFast.onclick = () => {
+      speed = "auto";
+      btnFast.classList.add("active");
+      btnSmart.classList.remove("active");
+    };
+
+    btnSmart.onclick = () => {
+      speed = "deep";
+      btnSmart.classList.add("active");
+      btnFast.classList.remove("active");
+    };
+
+    // ====== Modes ======
+    function updateUI() {
+      statusBar.innerHTML = "";
+      imgModeBtn.classList.remove("active");
+      vidModeBtn.classList.remove("active");
+
+      if (mode === "image") {
+        imgModeBtn.classList.add("active");
+        promptInput.placeholder = "Describe the image you want...";
+        statusBar.innerHTML += `<span class="tag">🎨 Image mode on <button type="button" onclick="resetMode()">×</button></span>`;
+      } else if (mode === "video") {
+        vidModeBtn.classList.add("active");
+        promptInput.placeholder = "Describe the video scene...";
+        statusBar.innerHTML += `<span class="tag">🎬 Video mode on <button type="button" onclick="resetMode()">×</button></span>`;
+      } else {
+        promptInput.placeholder = "Type your question...";
+      }
+
+      if (uploadedBase64) {
+        statusBar.innerHTML += `<span class="tag">📎 Photo attached <button type="button" onclick="removePhoto()">×</button></span>`;
+      }
+    }
+
+    window.resetMode = () => { mode = "chat"; updateUI(); };
+    window.removePhoto = () => { uploadedBase64 = null; fileInput.value = ""; updateUI(); };
+
+    imgModeBtn.onclick = () => {
+      if (mode !== "image" && !premiumCode) {
+        openModal();
+        return;
+      }
+      mode = mode === "image" ? "chat" : "image";
+      updateUI();
+    };
+
+    vidModeBtn.onclick = () => {
+      if (!VIDEO_AVAILABLE) {
+        addBubble("ai", "Video generation is coming soon 🎬 For now, you can use chat and image generation.");
+        return;
+      }
+      if (mode !== "video" && !premiumCode) {
+        openModal();
+        return;
+      }
+      mode = mode === "video" ? "chat" : "video";
+      updateUI();
+    };
+
+    uploadBtn.onclick = () => fileInput.click();
+
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadedMime = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedBase64 = reader.result.split(",")[1];
+        updateUI();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // ====== Chat bubbles ======
+    function addBubble(role, text, imgSrc = null) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (text) div.textContent = text;
+      if (imgSrc) {
+        const img = document.createElement("img");
+        img.src = imgSrc;
+        div.appendChild(img);
+      }
+      chatEl.appendChild(div);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      return div;
+    }
+
+    function addDownloadLink(bubble, href, filename, label) {
+      const a = document.createElement("a");
+      a.className = "dl-link";
+      a.href = href;
+      a.download = filename;
+      a.textContent = label;
+      bubble.appendChild(a);
+    }
+
+    // ====== Awaaz: bolna aur sunna ======
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let listening = false;
+    let voiceTurn = false;   // is baar sawal bol kar aaya
+    let speakAlways = false; // hamesha jawab bol kar sunao
+
+    const savedLang = safeGet("jiva_lang");
+    if (savedLang) langSel.value = savedLang;
+    langSel.onchange = () => safeSet("jiva_lang", langSel.value);
+
+    speakBtn.onclick = () => {
+      speakAlways = !speakAlways;
+      speakBtn.textContent = speakAlways ? "🔊 Voice: On" : "🔊 Voice: Off";
+      speakBtn.classList.toggle("active", speakAlways);
+      if (!speakAlways && "speechSynthesis" in window) speechSynthesis.cancel();
+    };
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const clean = String(text || "").replace(/[*_`#>]/g, "").slice(0, 1500);
+      const chunks = clean.match(/[^.!?।\n]+[.!?।]?/g) || [clean];
+      const lang = /[\u0900-\u097F]/.test(clean) ? "hi-IN" : /[\u0600-\u06FF]/.test(clean) ? "ur-PK" : "en-US";
+      const base = lang.split("-")[0];
+      const voices = speechSynthesis.getVoices();
+      const voice = voices.find((v) => v.lang === lang) || voices.find((v) => v.lang.startsWith(base));
+
+      chunks.forEach((c) => {
+        const t = c.trim();
+        if (!t) return;
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = lang;
+        if (voice) u.voice = voice;
+        speechSynthesis.speak(u);
+      });
+    }
+
+    function setMicIdle() {
+      listening = false;
+      micBtn.classList.remove("listening");
+      micBtn.textContent = "🎤 Speak";
+    }
+
+    micBtn.onclick = () => {
+      if (!SR) {
+        addBubble("ai", "This browser does not support the microphone. Please use Chrome or Safari.");
+        return;
+      }
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      if (sending) return;
+
+      if (listening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SR();
+      recognition.lang = langSel.value;
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      let finalText = "";
+
+      recognition.onstart = () => {
+        listening = true;
+        micBtn.classList.add("listening");
+        micBtn.textContent = "⏹ Listening...";
+      };
+
+      recognition.onresult = (ev) => {
+        let interim = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalText += t;
+          else interim += t;
+        }
+        promptInput.value = (finalText + interim).trim();
+      };
+
+      recognition.onerror = (ev) => {
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          addBubble("ai", "Microphone permission was denied. Please allow microphone access for this site in your browser settings.");
+        } else if (ev.error === "network") {
+          addBubble("ai", "Speech recognition needs an internet connection.");
+        }
+      };
+
+      recognition.onend = () => {
+        setMicIdle();
+        if (promptInput.value.trim()) {
+          voiceTurn = true;
+          handleSend();
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch {
+        setMicIdle();
+      }
+    };
+
+    // ====== Video ======
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function pollVideo(operationName) {
+      const started = Date.now();
+      while (Date.now() - started < 5 * 60 * 1000) {
+        await sleep(10000);
+        const { res, data } = await apiPost({
+          mode: "video_status",
+          operationName,
+          premiumCode
+        });
+        if (!res.ok || data.error) throw new Error(data.error || "Something went wrong with the video.");
+        if (data.type === "video" && data.videoUrl) return data.videoUrl;
+      }
+      throw new Error("The video is taking too long. Please try again.");
+    }
+
+    async function showVideo(videoUrl, bubble) {
+      const r = await fetch(videoUrl);
+      if (!r.ok) throw new Error("Could not download the video.");
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const v = document.createElement("video");
+      v.src = url;
+      v.controls = true;
+      v.playsInline = true;
+      bubble.appendChild(v);
+      addDownloadLink(bubble, url, "jiva-video.mp4", "⬇️ Save video");
+    }
+
+    // ====== Bhejna ======
+    async function handleSend() {
+      if (sending) return;
+      const message = promptInput.value.trim();
+      if (!message && !uploadedBase64) { voiceTurn = false; return; }
+
+      // Owner ka chhupa hua command: /code 30 ADMINKEY
+      if (message.startsWith("/code ")) {
+        const parts = message.split(/\s+/);
+        const days = parseInt(parts[1], 10);
+        const adminKey = parts.slice(2).join(" ");
+        promptInput.value = "";
+        if (!days || !adminKey) {
+          addBubble("ai", "Usage: /code 30 YOUR_ADMIN_KEY");
+          return;
+        }
+        sending = true;
+        try {
+          const { res, data } = await apiPost({ mode: "admin_make_code", days, adminKey });
+          if (!res.ok || data.error) {
+            addBubble("ai", `Could not create the code: ${data.error || "Please try again."}`);
+          } else {
+            addBubble("ai", `New code (${data.days} days, valid until ${fmtDate(data.expiry)}):\n${data.code}`);
+            try { await navigator.clipboard.writeText(data.code); } catch {}
+          }
+        } catch (err) {
+          addBubble("ai", `Server error: ${err.message}`);
+        } finally {
+          sending = false;
+        }
+        return;
+      }
+
+      if ((mode === "image" || mode === "video") && !premiumCode) {
+        openModal();
+        return;
+      }
+
+      sending = true;
+      const askedByVoice = voiceTurn;
+      voiceTurn = false;
+
+      const previewSrc = uploadedBase64 ? `data:${uploadedMime};base64,${uploadedBase64}` : null;
+      addBubble("user", message || "(Photo)", previewSrc);
+
+      const currentMode = mode;
+      const payload = {
+        message,
+        mode: currentMode,
+        speed,
+        premiumCode,
+        history: history.slice(),
+        imageBase64: uploadedBase64,
+        mimeType: uploadedMime
+      };
+
+      promptInput.value = "";
+      removePhoto();
+      sendBtn.disabled = true;
+
+      let loadingText = "Thinking...";
+      if (currentMode === "image") loadingText = "Creating your image...";
+      if (currentMode === "video") loadingText = "Sending your video request...";
+      const loading = addBubble("ai", loadingText);
+
+      try {
+        const { res, data } = await apiPost(payload);
+
+        if (!res.ok || data.error) {
+          loading.remove();
+          if (data.needPremium) {
+            premiumActive = false;
+            refreshBadge();
+            addBubble("ai", data.error);
+            openModal();
+          } else {
+            addBubble("ai", `Something went wrong: ${data.error || "Please try again."}`);
+          }
+        } else if (data.type === "image" && data.imageBase64) {
+          loading.remove();
+          const mime = data.mimeType || "image/png";
+          const src = `data:${mime};base64,${data.imageBase64}`;
+          const bubble = addBubble("ai", "Here's your image:", src);
+          addDownloadLink(bubble, src, "jiva-tasveer.png", "⬇️ Save image");
+          if (typeof data.imagesLeft === "number") {
+            imagesLeft = data.imagesLeft;
+            refreshBadge();
+          }
+        } else if (data.type === "video_pending" && data.operationName) {
+          loading.textContent = "Your video is being created. This can take 1 to 3 minutes...";
+          const videoUrl = await pollVideo(data.operationName);
+          loading.textContent = "Here's your video:";
+          await showVideo(videoUrl, loading);
+        } else {
+          loading.remove();
+          addBubble("ai", data.reply);
+          if (currentMode === "chat") {
+            pushHistory("user", message || "(Photo)");
+            pushHistory("model", data.reply);
+          }
+          if (askedByVoice || speakAlways) speak(data.reply);
+        }
+      } catch (err) {
+        loading.remove();
+        addBubble("ai", `Something went wrong: ${err.message}`);
+      } finally {
+        sending = false;
+        sendBtn.disabled = false;
+      }
+    }
+
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      handleSend();
+    };
+
+    refreshBadge();
+  </script>
+</body>
+</html>
