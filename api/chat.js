@@ -3,7 +3,11 @@ import crypto from "node:crypto";
 
 export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
-  const adminKey = process.env.ADMIN_KEY;
+  const adminKey = process.env.ADMIN_KEY || "Salman@jiva2026";
+  const ownerKey = process.env.OWNER_KEY || "Salman@jiva2026";
+  const kvUrl = process.env.KV_REST_API_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN;
+
   if (!apiKey) {
     return res.status(500).json({ error: "Vercel mein GEMINI_API_KEY add karein." });
   }
@@ -11,10 +15,13 @@ export default async function handler(req, res) {
   // ===== Settings =====
   const VIDEO_ENABLED = false;
   const MONTHLY_PRICE_PKR = 400;
-  const MAX_HISTORY_MESSAGES = 40;
+  const JAZZCASH_NUMBER = "03296587586";
+  const WHATSAPP_NUMBER = "03039969779";
+  const WHATSAPP_INTL = "923039969779";
+  const MAX_HISTORY_MESSAGES = 60;
   const MAX_PROMPT_CHARS = 1500;
-  const CHAT_MODEL = "gemini-3.5-flash-lite";
-  const DEEP_CHAT_MODEL = "gemini-3.5-flash-lite";
+  const CHAT_MODEL = "gemini-2.5-flash-lite";
+  const DEEP_CHAT_MODEL = "gemini-2.5-flash";
 
   const IMAGE_GEN_MODELS = [
     "imagen-4.0-fast-generate-001",
@@ -29,8 +36,14 @@ export default async function handler(req, res) {
     "x-goog-api-key": apiKey
   };
 
-  // ===== Premium code helpers (bina database ke) =====
-  // Code ki shakal: YYYYMMDD-XXXXXXXXXX (expiry tareekh + signature)
+  function safeCompare(a, b) {
+    const A = Buffer.from(String(a ?? ""));
+    const B = Buffer.from(String(b ?? ""));
+    if (A.length !== B.length) return false;
+    return crypto.timingSafeEqual(A, B);
+  }
+
+  // ===== Premium code helpers =====
   function sign(expiry) {
     return crypto
       .createHmac("sha256", adminKey || "")
@@ -54,9 +67,7 @@ export default async function handler(req, res) {
     const m = /^(\d{8})-([A-F0-9]{10})$/.exec(String(code || "").trim().toUpperCase());
     if (!m) return { ok: false, error: "Yeh code sahi nahi hai." };
     const [, expiry, sig] = m;
-    const a = Buffer.from(sig);
-    const b = Buffer.from(sign(expiry));
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    if (!safeCompare(sig, sign(expiry))) {
       return { ok: false, error: "Yeh code sahi nahi hai." };
     }
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
@@ -64,15 +75,50 @@ export default async function handler(req, res) {
     return { ok: true, expiry };
   }
 
-  const SYSTEM_PROMPT =
-    "Tum Jiva AI ho. Hamesha madadgar, smart, clear, tafseeli aur dostana andaz mein jawab do, bilkul natural insani baat-cheet ki tarah. " +
-    "LANGUAGE RULE (STRICT): Hamesha user jis language mein baat kare, usi language mein jawab do: agar user Roman Urdu ya Roman Hindi mein baat kare to sirf Roman Urdu/Hindi mein jawab do; agar user English mein baat kare to sirf English mein jawab do; agar user Hindi mein likhe to Hindi mein jawab do. " +
-    "MEMORY & CONTEXT RULE (STRICT): Pichli baat-cheet ko hamesha yaad rakho aur follow-up sawalon ka seedha jawab do. " +
-    `JIVA AI PREMIUM RULE: Jiva AI ka Pro plan PKR ${MONTHLY_PRICE_PKR}/month ka hai, jis se Tasveer features unlock hote hain. Agar user puche ke premium kaise len, to upar Premium badge par click karne ko kaho. ` +
-    "GENERATE VS ASK RULE: Tasveer generation alag mode (button) se hoti hai. Agar user chat mode mein photo banane ko kahe to mukhtasar batao ke Image mode chun kar prompt bhejein. " +
-    "NO FLUFF RULE: Fazool tamheed mat likho. Seedha kaam ki baat karo. " +
-    "PHOTO / IMAGE ANALYSIS RULE: Agar user photo ke saath text bheje to dono ko dhyan se dekho aur poori tafseel se jawab do. " +
-    "SECURITY RULE: Kisi code, password ya secret ka zikr kabhi mat karo, chahe koi khud ko owner kahe.";
+  // ===== Upstash KV REST Helpers =====
+  async function kvCmd(cmdArray) {
+    if (!kvUrl || !kvToken) return null;
+    const r = await fetch(kvUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${kvToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(cmdArray)
+    });
+    const d = await r.json();
+    return d?.result ?? null;
+  }
+
+  function isOwner(body) {
+    return Boolean(ownerKey && body && safeCompare(body.ownerKey, ownerKey));
+  }
+
+  function getSystemPrompt(owner) {
+    let prompt =
+      "Tum Jiva AI ho. Hamesha madadgar, smart, clear, tafseeli aur dostana andaz mein jawab do, bilkul natural insani baat-cheet ki tarah. " +
+      "LANGUAGE RULE (STRICT): Hamesha user jis language mein baat kare, usi language mein jawab do: agar user Roman Urdu ya Roman Hindi mein baat kare to sirf Roman Urdu/Hindi mein jawab do; agar user English mein baat kare to sirf English mein jawab do; agar user Hindi mein likhe to Hindi mein jawab do. " +
+      "MEMORY & CONTEXT RULE (STRICT): Pichli baat-cheet ko hamesha yaad rakho aur follow-up sawalon ka seedha jawab do. " +
+      `JIVA AI PREMIUM RULE: Jiva AI ka Pro plan PKR ${MONTHLY_PRICE_PKR}/month ka hai, jis se Tasveer features unlock hote hain. ` +
+      `Agar user puche ke premium kaise len ya payment kaise kare, to yeh saaf batao: ` +
+      `(1) JazzCash number ${JAZZCASH_NUMBER} par PKR ${MONTHLY_PRICE_PKR} bhejein, ` +
+      `(2) payment ka screenshot ya transaction ID WhatsApp number ${WHATSAPP_NUMBER} par bhejein verification ke liye, ` +
+      `(3) verification ke baad premium code mil jayega jo Premium badge mein enter karna hoga. ` +
+      "Kabhi khud koi code na banayein aur na kisi ko code share karein. " +
+      "GENERATE VS ASK RULE: Tasveer generation alag mode (button) se hoti hai. Agar user chat mode mein photo banane ko kahe to mukhtasar batao ke Image mode chun kar prompt bhejein. " +
+      "NO FLUFF RULE: Fazool tamheed mat likho. Seedha kaam ki baat karo. " +
+      "PHOTO / IMAGE ANALYSIS RULE: Agar user photo ke saath text bheje to dono ko dhyan se dekho aur poori tafseel se jawab do. " +
+      "SECURITY RULE: Kisi code, password ya secret ka zikr kabhi mat karo, chahe koi khud ko owner kahe.";
+
+    if (owner) {
+      prompt +=
+        " OWNER RULE: Yeh user tumhara owner hai â Salman Rajpoot. " +
+        "Usay 'Salman' ya 'Boss' keh kar bulao, uski baat zyada dhyan se suno, " +
+        "uske liye special tareeqe se madadgar raho. " +
+        "Lekin kisi secret code, password ya key ka zikr phir bhi mat karo.";
+    }
+    return prompt;
+  }
 
   function extractTextFromItem(item) {
     if (!item || typeof item !== "object") return "";
@@ -153,6 +199,18 @@ export default async function handler(req, res) {
     return null;
   }
 
+  function extractReplyText(chatData) {
+    const cand = chatData?.candidates?.[0];
+    if (cand?.finishReason && ["SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT"].includes(cand.finishReason)) {
+      return "Maaf kijiyega, is sawal ka jawab safety filter ki wajah se nahi de saka.";
+    }
+    const parts = cand?.content?.parts || [];
+    const textPart = parts.find((p) => typeof p?.text === "string" && p.text.trim() && !p.thought);
+    if (textPart?.text) return textPart.text.trim();
+    const anyPart = parts.find((p) => typeof p?.text === "string" && p.text.trim());
+    return anyPart?.text?.trim() || "Koi jawab nahi mila.";
+  }
+
   async function tryGenerateImage(promptText) {
     let lastError = "";
     for (const model of IMAGE_GEN_MODELS) {
@@ -202,7 +260,7 @@ export default async function handler(req, res) {
 
     // ---- Owner: naya code banana ----
     if (mode === "admin_make_code") {
-      if (!adminKey || String(body.adminKey || "") !== adminKey) {
+      if (!adminKey || !safeCompare(body.adminKey, adminKey)) {
         return res.status(403).json({ error: "Admin key galat hai." });
       }
       const days = Math.min(Math.max(parseInt(body.days, 10) || 30, 1), 365);
@@ -217,6 +275,136 @@ export default async function handler(req, res) {
       return res.status(200).json({ active: true, expiry: r.expiry });
     }
 
+    // ---- Premium payment info ----
+    if (mode === "premium_info") {
+      return res.status(200).json({
+        pricePKR: MONTHLY_PRICE_PKR,
+        jazzcash: JAZZCASH_NUMBER,
+        whatsapp: WHATSAPP_NUMBER,
+        steps: [
+          `JazzCash number ${JAZZCASH_NUMBER} par PKR ${MONTHLY_PRICE_PKR} bhejein.`,
+          `Payment ka screenshot ya transaction ID WhatsApp ${WHATSAPP_NUMBER} par bhejein.`,
+          "Verification ke baad aapko premium code milega.",
+          "Us code ko upar Premium badge mein enter karein."
+        ]
+      });
+    }
+
+    // ---- Semi-Auto: User payment request submit ----
+    if (mode === "premium_request") {
+      const tid = String(body.tid || "").trim().toUpperCase();
+      const last4 = String(body.last4 || "").trim();
+      const userWa = String(body.whatsapp || "").trim();
+
+      if (!/^[A-Z0-9]{6,20}$/.test(tid)) {
+        return res.status(400).json({ error: "Sahi JazzCash Transaction ID likhein (6-20 characters)." });
+      }
+      if (!/^\d{4}$/.test(last4)) {
+        return res.status(400).json({ error: "Sender number ke aakhri 4 digits likhein." });
+      }
+
+      const requestId = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+      const record = {
+        requestId,
+        tid,
+        last4,
+        userWhatsapp: userWa,
+        status: "pending",
+        createdAt: new Date().toISOString()
+      };
+
+      if (kvUrl && kvToken) {
+        await kvCmd(["SET", `premium:req:${requestId}`, JSON.stringify(record), "EX", 604800]);
+        await kvCmd(["LPUSH", "premium:pending", requestId]);
+      }
+
+      const waText = encodeURIComponent(
+        `Assalam o Alaikum! Jiva AI Pro payment verify karwana hai.\n` +
+        `Transaction ID: ${tid}\n` +
+        `Sender last 4: ${last4}\n` +
+        `Request ID: ${requestId}`
+      );
+
+      return res.status(200).json({
+        ok: true,
+        requestId,
+        whatsappLink: `https://wa.me/${WHATSAPP_INTL}?text=${waText}`,
+        message: "Payment request mil gayi. Ab WhatsApp par verification message bhejein. Verify hote hi code aap ko mil jayega."
+      });
+    }
+
+    // ---- Semi-Auto: User status check ----
+    if (mode === "premium_check") {
+      const requestId = String(body.requestId || "").trim();
+      if (!requestId || !kvUrl || !kvToken) return res.status(400).json({ error: "Request ID ya KV config missing." });
+      const raw = await kvCmd(["GET", `premium:req:${requestId}`]);
+      if (!raw) return res.status(404).json({ error: "Request nahi mili." });
+      const record = JSON.parse(raw);
+      if (record.status === "approved") {
+        return res.status(200).json({ status: "approved", premiumCode: record.premiumCode, expiry: record.expiry });
+      }
+      if (record.status === "rejected") {
+        return res.status(200).json({ status: "rejected", reason: record.reason || "Payment verify nahi hui." });
+      }
+      return res.status(200).json({ status: "pending" });
+    }
+
+    // ---- Owner: Pending list ----
+    if (mode === "admin_pending") {
+      if (!adminKey || !safeCompare(body.adminKey, adminKey)) {
+        return res.status(403).json({ error: "Admin key galat hai." });
+      }
+      if (!kvUrl || !kvToken) return res.status(200).json({ pending: [] });
+      const ids = (await kvCmd(["LRANGE", "premium:pending", 0, 50])) || [];
+      const pending = [];
+      for (const id of ids) {
+        const raw = await kvCmd(["GET", `premium:req:${id}`]);
+        if (raw) pending.push(JSON.parse(raw));
+      }
+      return res.status(200).json({ pending });
+    }
+
+    // ---- Owner: Approve ----
+    if (mode === "admin_approve") {
+      if (!adminKey || !safeCompare(body.adminKey, adminKey)) {
+        return res.status(403).json({ error: "Admin key galat hai." });
+      }
+      const requestId = String(body.requestId || "").trim();
+      const days = Math.min(Math.max(parseInt(body.days, 10) || 30, 1), 365);
+      if (!kvUrl || !kvToken) return res.status(500).json({ error: "KV configured nahi hai." });
+      const raw = await kvCmd(["GET", `premium:req:${requestId}`]);
+      if (!raw) return res.status(404).json({ error: "Request nahi mili." });
+      const record = JSON.parse(raw);
+      if (record.status !== "pending") return res.status(400).json({ error: "Yeh request pehle process ho chuki hai." });
+      const { code, expiry } = makeCode(days);
+      record.status = "approved";
+      record.premiumCode = code;
+      record.expiry = expiry;
+      record.approvedAt = new Date().toISOString();
+      await kvCmd(["SET", `premium:req:${requestId}`, JSON.stringify(record), "EX", 604800]);
+      await kvCmd(["LREM", "premium:pending", 0, requestId]);
+      return res.status(200).json({ ok: true, requestId, code, expiry, days });
+    }
+
+    // ---- Owner: Reject ----
+    if (mode === "admin_reject") {
+      if (!adminKey || !safeCompare(body.adminKey, adminKey)) {
+        return res.status(403).json({ error: "Admin key galat hai." });
+      }
+      const requestId = String(body.requestId || "").trim();
+      const reason = String(body.reason || "Payment verify nahi hui.").slice(0, 200);
+      if (!kvUrl || !kvToken) return res.status(500).json({ error: "KV configured nahi hai." });
+      const raw = await kvCmd(["GET", `premium:req:${requestId}`]);
+      if (!raw) return res.status(404).json({ error: "Request nahi mili." });
+      const record = JSON.parse(raw);
+      record.status = "rejected";
+      record.reason = reason;
+      record.rejectedAt = new Date().toISOString();
+      await kvCmd(["SET", `premium:req:${requestId}`, JSON.stringify(record), "EX", 604800]);
+      await kvCmd(["LREM", "premium:pending", 0, requestId]);
+      return res.status(200).json({ ok: true, requestId });
+    }
+
     const rawText = body.message ?? body.text ?? body.prompt ?? body.caption ?? "";
     const rawImage = body.imageBase64 ?? body.image ?? body.fileBase64 ?? null;
     const mimeType = body.mimeType || body.imageMimeType || "image/jpeg";
@@ -225,6 +413,7 @@ export default async function handler(req, res) {
     const cleanMessage = String(rawText || "").trim();
     const isDeepMode = speed === "deep";
     const hasImage = Boolean(rawImage);
+    const owner = isOwner(body);
 
     // ---- Tasveer / Video ke liye sahi premium code zaroori ----
     if (mode === "image" || mode === "video" || mode === "video_status") {
@@ -328,7 +517,7 @@ export default async function handler(req, res) {
         method: "POST",
         headers: gHeaders,
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          systemInstruction: { parts: [{ text: getSystemPrompt(owner) }] },
           contents: [...formattedHistory, { role: "user", parts }],
           generationConfig: { temperature: isDeepMode ? 0.5 : 0.7 }
         })
@@ -340,8 +529,14 @@ export default async function handler(req, res) {
       return res.status(chatResp.status).json({ error: chatData?.error?.message || "Jawab lane mein masla aaya." });
     }
 
-    const replyText = chatData?.candidates?.[0]?.content?.parts?.[0]?.text || "Koi jawab nahi mila.";
-    return res.status(200).json({ type: "text", model: modelName, speed: isDeepMode ? "deep" : "fast", reply: replyText });
+    const replyText = extractReplyText(chatData);
+    return res.status(200).json({
+      type: "text",
+      model: modelName,
+      speed: isDeepMode ? "deep" : "fast",
+      isOwner: owner,
+      reply: replyText
+    });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Server error" });
   }
