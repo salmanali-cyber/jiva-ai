@@ -20,8 +20,10 @@ export default async function handler(req, res) {
   const WHATSAPP_INTL = "923039969779";
   const MAX_HISTORY_MESSAGES = 60;
   const MAX_PROMPT_CHARS = 1500;
-  const CHAT_MODEL = "gemini-2.5-flash-lite";
-  const DEEP_CHAT_MODEL = "gemini-2.5-flash";
+
+  // ✅ FIXED: Google ke error ke mutabiq 3.5-flash-lite
+  const CHAT_MODEL = "gemini-3.5-flash-lite";
+  const DEEP_CHAT_MODEL = "gemini-3.5-flash-lite";
 
   const IMAGE_GEN_MODELS = [
     "imagen-4.0-fast-generate-001",
@@ -112,7 +114,7 @@ export default async function handler(req, res) {
 
     if (owner) {
       prompt +=
-        " OWNER RULE: Yeh user tumhara owner hai â Salman Rajpoot. " +
+        " OWNER RULE: Yeh user tumhara owner hai - Salman Rajpoot. " +
         "Usay 'Salman' ya 'Boss' keh kar bulao, uski baat zyada dhyan se suno, " +
         "uske liye special tareeqe se madadgar raho. " +
         "Lekin kisi secret code, password ya key ka zikr phir bhi mat karo.";
